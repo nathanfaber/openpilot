@@ -18,6 +18,7 @@ from opendbc.car.carlog import carlog
 from opendbc.car.fw_versions import ObdCallback
 from opendbc.car.car_helpers import get_car, interfaces
 from opendbc.car.interfaces import CarInterfaceBase, RadarInterfaceBase
+from opendbc.car.subaru.values import SubaruFlags, SubaruSafetyFlags
 from openpilot.selfdrive.pandad import can_capnp_to_list, can_list_to_can_capnp
 from openpilot.selfdrive.car.cruise import VCruiseHelper
 
@@ -117,6 +118,12 @@ class Car:
       safety_config = structs.CarParams.SafetyConfig()
       safety_config.safetyModel = structs.CarParams.SafetyModel.noOutput
       self.CP.safetyConfigs = [safety_config]
+
+    # Subaru Stop and Go: opt-in, gen1 Global platforms only. Never applied when openpilot is passive.
+    if self.CP.brand == "subaru" and not self.CP.passive and self.params.get_bool("SubaruStopAndGo"):
+      if not self.CP.flags & (SubaruFlags.GLOBAL_GEN2 | SubaruFlags.HYBRID | SubaruFlags.PREGLOBAL):
+        self.CP.flags |= SubaruFlags.STOP_AND_GO.value
+        self.CP.safetyConfigs[0].safetyParam |= SubaruSafetyFlags.STOP_AND_GO.value
 
     if self.CP.secOcRequired:
       # Copy user key if available

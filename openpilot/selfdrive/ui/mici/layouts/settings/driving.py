@@ -1,4 +1,5 @@
 from openpilot.cereal import log
+from opendbc.car.subaru.values import SubaruFlags
 
 from openpilot.system.ui.widgets.scroller import NavScroller
 from openpilot.selfdrive.ui.mici.widgets.button import BigParamControl, BigMultiParamToggle
@@ -29,11 +30,20 @@ class DrivingLayoutMici(NavScroller):
                                        description="Enable to use openpilot driver assistance.\n" +
                                                    "Disable to use your car's stock driver assistance.")
 
+    subaru_sng_toggle = BigParamControl("subaru stop and go (beta)", "SubaruStopAndGo", toggle_callback=restart_needed_callback,
+                                        description="Resume automatically after a full stop when the car ahead pulls away.\n" +
+                                                    "Subaru Global (gen 1) with an electric parking brake only. Experimental.\n" +
+                                                    "Changes take effect the next time the car is started.")
+    subaru_sng_toggle.set_visible(lambda: ui_state.CP is not None and ui_state.CP.brand == "subaru" and
+                                  not ui_state.CP.flags & (SubaruFlags.GLOBAL_GEN2 | SubaruFlags.HYBRID | SubaruFlags.PREGLOBAL))
+    subaru_sng_toggle.set_enabled(lambda: not ui_state.engaged)
+
     self._scroller.add_widgets([
       self._personality_toggle,
       self._initial_cruise_speed,
       always_on_dm_toggle,
       ldw_toggle,
+      subaru_sng_toggle,
       enable_openpilot,
     ])
 
@@ -41,6 +51,7 @@ class DrivingLayoutMici(NavScroller):
     self._refresh_toggles = (
       ("IsLdwEnabled", ldw_toggle),
       ("AlwaysOnDM", always_on_dm_toggle),
+      ("SubaruStopAndGo", subaru_sng_toggle),
       ("OpenpilotEnabledToggle", enable_openpilot),
     )
 
